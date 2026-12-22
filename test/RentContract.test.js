@@ -468,6 +468,96 @@ describe("RentContract", function () {
             ).to.be.revertedWith("Contract is not active");
         });
 
+        it("Should reject a zero tenant address", async function () {
+            const { arbitrator, monthlyRent, deposit, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            const RentContract =
+                await ethers.getContractFactory("RentContract");
+
+            await expect(
+                RentContract.deploy(
+                    ethers.ZeroAddress,
+                    arbitrator.address,
+                    monthlyRent,
+                    deposit,
+                    durationMonths
+                )
+            ).to.be.revertedWith("Invalid tenant address");
+        });
+
+        it("Should reject a zero arbitrator address", async function () {
+            const { tenant, monthlyRent, deposit, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            const RentContract =
+                await ethers.getContractFactory("RentContract");
+
+            await expect(
+                RentContract.deploy(
+                    tenant.address,
+                    ethers.ZeroAddress,
+                    monthlyRent,
+                    deposit,
+                    durationMonths
+                )
+            ).to.be.revertedWith("Invalid arbitrator address");
+        });
+
+        it("Should reject zero monthly rent", async function () {
+            const { tenant, arbitrator, deposit, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            const RentContract =
+                await ethers.getContractFactory("RentContract");
+
+            await expect(
+                RentContract.deploy(
+                    tenant.address,
+                    arbitrator.address,
+                    0,
+                    deposit,
+                    durationMonths
+                )
+            ).to.be.revertedWith("Rent must be greater than zero");
+        });
+
+        it("Should reject zero deposit", async function () {
+            const { tenant, arbitrator, monthlyRent, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            const RentContract =
+                await ethers.getContractFactory("RentContract");
+
+            await expect(
+                RentContract.deploy(
+                    tenant.address,
+                    arbitrator.address,
+                    monthlyRent,
+                    0,
+                    durationMonths
+                )
+            ).to.be.revertedWith("Deposit must be greater than zero");
+        });
+
+        it("Should reject zero contract duration", async function () {
+            const { tenant, arbitrator, monthlyRent, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            const RentContract =
+                await ethers.getContractFactory("RentContract");
+
+            await expect(
+                RentContract.deploy(
+                    tenant.address,
+                    arbitrator.address,
+                    monthlyRent,
+                    deposit,
+                    0
+                )
+            ).to.be.revertedWith("Duration must be greater than zero");
+        });
+
 });
 
 

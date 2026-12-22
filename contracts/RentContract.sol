@@ -22,6 +22,12 @@ contract RentContract {
         uint256 _deposit,
         uint256 _durationMonths
     ) {
+        require(_tenant != address(0), "Invalid tenant address");
+        require(_arbitrator != address(0), "Invalid arbitrator address");
+        require(_monthlyRent > 0, "Rent must be greater than zero");
+        require(_deposit > 0, "Deposit must be greater than zero");
+        require(_durationMonths > 0, "Duration must be greater than zero");
+
         landlord = msg.sender;
         tenant = _tenant;
         arbitrator = _arbitrator;
