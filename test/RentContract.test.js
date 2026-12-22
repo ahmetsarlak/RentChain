@@ -220,6 +220,114 @@ describe("RentContract", function () {
 
     });
 
+    describe("Dispute Management", function () {
+
+        it("Should allow the landlord to raise a dispute", async function () {
+            const { rentContract, landlord, tenant, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await rentContract.connect(landlord).raiseDispute();
+
+            expect(await rentContract.disputeRaised())
+                .to.equal(true);
+        });
+
+        it("Should allow the tenant to raise a dispute", async function () {
+            const { rentContract, tenant, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await rentContract.connect(tenant).raiseDispute();
+
+            expect(await rentContract.disputeRaised())
+                .to.equal(true);
+        });
+
+        it("Should reject disputes from unauthorized users", async function () {
+            const { rentContract, tenant, outsider, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await expect(
+                rentContract.connect(outsider).raiseDispute()
+            ).to.be.revertedWith("Not authorized");
+        });
+
+        it("Should reject disputes when the deposit is not locked", async function () {
+            const { rentContract, tenant } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(tenant).raiseDispute()
+            ).to.be.revertedWith("Deposit is not locked");
+        });
+
+        it("Should only allow the arbitrator to resolve a dispute", async function () {
+            const { rentContract, landlord, tenant, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await rentContract.connect(tenant).raiseDispute();
+
+            await expect(
+                rentContract.connect(landlord).resolveDispute(deposit)
+            ).to.be.revertedWith("Only arbitrator can resolve");
+        });
+
+        it("Should distribute the deposit correctly after dispute resolution", async function () {
+            const {
+                rentContract,
+                landlord,
+                tenant,
+                arbitrator,
+                deposit
+            } = await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await rentContract.connect(tenant).raiseDispute();
+
+            const landlordAmount = ethers.parseEther("0.5");
+            const tenantAmount = deposit - landlordAmount;
+
+            await expect(
+                rentContract.connect(arbitrator)
+                    .resolveDispute(landlordAmount)
+            ).to.changeEtherBalances(
+                [landlord, tenant],
+                [landlordAmount, tenantAmount]
+            );
+
+            expect(await rentContract.disputeRaised())
+                .to.equal(false);
+
+            expect(await rentContract.contractActive())
+                .to.equal(false);
+
+            expect(
+                await ethers.provider.getBalance(
+                    await rentContract.getAddress()
+                )
+            ).to.equal(0n);
+        });
+
+    });
+
 });
 
 
