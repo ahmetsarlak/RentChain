@@ -113,4 +113,65 @@ describe("RentContract", function () {
 
     });
 
+    describe("Deposit Locking", function () {
+
+        it("Should allow the tenant to lock the correct deposit", async function () {
+            const { rentContract, tenant, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            expect(await rentContract.depositLocked())
+                .to.equal(true);
+
+            expect(
+                await ethers.provider.getBalance(
+                    await rentContract.getAddress()
+                )
+            ).to.equal(deposit);
+        });
+
+        it("Should reject deposit locking by unauthorized users", async function () {
+            const { rentContract, outsider, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(outsider).lockDeposit({
+                    value: deposit
+                })
+            ).to.be.revertedWith("Only tenant can lock deposit");
+        });
+
+        it("Should reject an incorrect deposit amount", async function () {
+            const { rentContract, tenant, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(tenant).lockDeposit({
+                    value: deposit - 1n
+                })
+            ).to.be.revertedWith("Incorrect deposit amount");
+        });
+
+        it("Should prevent the deposit from being locked twice", async function () {
+            const { rentContract, tenant, deposit } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await expect(
+                rentContract.connect(tenant).lockDeposit({
+                    value: deposit
+                })
+            ).to.be.revertedWith("Deposit already locked");
+        });
+
+    });
+
 });
+
+
