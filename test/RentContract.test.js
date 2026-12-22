@@ -1,7 +1,7 @@
 
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
+const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 
 describe("RentContract", function () {
 
@@ -324,6 +324,92 @@ describe("RentContract", function () {
                     await rentContract.getAddress()
                 )
             ).to.equal(0n);
+        });
+
+    });
+
+    describe("Contract Termination", function () {
+
+        it("Should prevent termination before the contract duration ends", async function () {
+            const { rentContract } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.endContract()
+            ).to.be.revertedWith("Duration not over");
+        });
+
+        it("Should allow termination after the contract duration ends", async function () {
+            const { rentContract, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await rentContract.endContract();
+
+            expect(await rentContract.contractActive())
+                .to.equal(false);
+        });
+
+        it("Should return the full deposit to the tenant", async function () {
+            const { rentContract, tenant, deposit, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await expect(
+                rentContract.endContract()
+            ).to.changeEtherBalance(tenant, deposit);
+
+            expect(
+                await ethers.provider.getBalance(
+                    await rentContract.getAddress()
+                )
+            ).to.equal(0n);
+        });
+
+        it("Should prevent termination while a dispute is active", async function () {
+            const { rentContract, tenant, deposit, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await rentContract.connect(tenant).raiseDispute();
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await expect(
+                rentContract.endContract()
+            ).to.be.revertedWith(
+                "Dispute raised, waiting for arbitrator"
+            );
+        });
+
+        it("Should prevent the contract from being terminated twice", async function () {
+            const { rentContract, durationMonths } =
+                await loadFixture(deployRentContractFixture);
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await rentContract.endContract();
+
+            await expect(
+                rentContract.endContract()
+            ).to.be.revertedWith("Contract already ended");
         });
 
     });
