@@ -10,3 +10,5 @@ CLAUDE.md
 AGENTS.md
 frontend/node_modules/
 frontend/build/
+# Visual Studio
+.vs/
