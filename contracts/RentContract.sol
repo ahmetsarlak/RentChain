@@ -32,10 +32,13 @@ contract RentContract {
         contractActive = true;
     }
 
+    
     function lockDeposit() public payable {
         require(msg.sender == tenant, "Only tenant can lock deposit");
+        require(contractActive, "Contract is not active");
         require(!depositLocked, "Deposit already locked");
         require(msg.value == deposit, "Incorrect deposit amount");
+
         depositLocked = true;
     }
 
@@ -48,6 +51,7 @@ contract RentContract {
 
     function raiseDispute() public {
         require(msg.sender == landlord || msg.sender == tenant, "Not authorized");
+        require(contractActive, "Contract is not active");
         require(depositLocked, "Deposit is not locked");
         disputeRaised = true;
     }

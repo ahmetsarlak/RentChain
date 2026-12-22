@@ -414,6 +414,60 @@ describe("RentContract", function () {
 
     });
 
+    describe("Security & Edge Cases", function () {
+
+        it("Should prevent deposit locking after contract termination", async function () {
+            const {
+                rentContract,
+                tenant,
+                deposit,
+                durationMonths
+            } = await loadFixture(deployRentContractFixture);
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await rentContract.endContract();
+
+            expect(await rentContract.contractActive())
+                .to.equal(false);
+
+            await expect(
+                rentContract.connect(tenant).lockDeposit({
+                    value: deposit
+                })
+            ).to.be.revertedWith("Contract is not active");
+        });
+
+    });
+
+        it("Should prevent disputes after contract termination", async function () {
+            const {
+                rentContract,
+                tenant,
+                deposit,
+                durationMonths
+            } = await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await rentContract.endContract();
+
+            expect(await rentContract.contractActive())
+                .to.equal(false);
+
+            await expect(
+                rentContract.connect(tenant).raiseDispute()
+            ).to.be.revertedWith("Contract is not active");
+        });
+
 });
 
 
