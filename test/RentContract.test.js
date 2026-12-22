@@ -172,6 +172,54 @@ describe("RentContract", function () {
 
     });
 
+    describe("Rent Payment", function () {
+
+        it("Should allow the tenant to pay the correct rent", async function () {
+            const { rentContract, tenant, monthlyRent } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(tenant).payRent({
+                    value: monthlyRent
+                })
+            ).not.to.be.reverted;
+        });
+
+        it("Should transfer the rent to the landlord", async function () {
+            const { rentContract, tenant, landlord, monthlyRent } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(tenant).payRent({
+                    value: monthlyRent
+                })
+            ).to.changeEtherBalance(landlord, monthlyRent);
+        });
+
+        it("Should reject rent payments from unauthorized users", async function () {
+            const { rentContract, outsider, monthlyRent } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(outsider).payRent({
+                    value: monthlyRent
+                })
+            ).to.be.revertedWith("Only tenant can pay rent");
+        });
+
+        it("Should reject an incorrect rent amount", async function () {
+            const { rentContract, tenant, monthlyRent } =
+                await loadFixture(deployRentContractFixture);
+
+            await expect(
+                rentContract.connect(tenant).payRent({
+                    value: monthlyRent - 1n
+                })
+            ).to.be.revertedWith("Incorrect rent amount");
+        });
+
+    });
+
 });
 
 
