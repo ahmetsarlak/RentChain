@@ -319,6 +319,9 @@ describe("RentContract", function () {
             expect(await rentContract.contractActive())
                 .to.equal(false);
 
+            expect(await rentContract.depositLocked())
+                .to.equal(false);
+
             expect(
                 await ethers.provider.getBalance(
                     await rentContract.getAddress()
@@ -556,6 +559,31 @@ describe("RentContract", function () {
                     0
                 )
             ).to.be.revertedWith("Duration must be greater than zero");
+        });
+
+        it("Should unlock the deposit after contract termination", async function () {
+            const {
+                rentContract,
+                tenant,
+                deposit,
+                durationMonths
+            } = await loadFixture(deployRentContractFixture);
+
+            await rentContract.connect(tenant).lockDeposit({
+                value: deposit
+            });
+
+            expect(await rentContract.depositLocked())
+                .to.equal(true);
+
+            await time.increase(
+                Number(durationMonths) * 30 * 24 * 60 * 60
+            );
+
+            await rentContract.endContract();
+
+            expect(await rentContract.depositLocked())
+                .to.equal(false);
         });
 
 });

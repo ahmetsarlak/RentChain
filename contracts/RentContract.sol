@@ -69,6 +69,7 @@ contract RentContract {
 
         disputeRaised = false;
         contractActive = false;
+        depositLocked = false;
 
         if (landlordAmount > 0) {
             payable(landlord).transfer(landlordAmount);
@@ -86,6 +87,7 @@ contract RentContract {
         require(contractActive, "Contract already ended");
 
         contractActive = false;
+        depositLocked = false;
 
         if (address(this).balance > 0) {
             payable(tenant).transfer(address(this).balance);
