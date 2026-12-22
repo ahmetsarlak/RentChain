@@ -1,0 +1,27 @@
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.brand-logo svg {
+  flex-shrink: 0;
+  transition: transform var(--transition-normal);
+}
+
+.brand-logo:hover svg {
+  transform: scale(1.06);
+}
+
+.brand-wordmark {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -1px;
+  color: var(--text-primary);
+}
+
+.brand-wordmark span {
+  color: var(--accent);
+}

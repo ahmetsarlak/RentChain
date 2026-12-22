@@ -15,3 +15,5 @@ frontend/build/
 
 coverage/
 coverage.json
+
+frontend/dist/
